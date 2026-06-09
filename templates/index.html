@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Home Dashboard</title>
+    <link href="https://jsdelivr.net" rel="stylesheet">
+    <style>
+        body { background-color: #eef2f3; font-family: sans-serif; }
+        .appliance-card { border: none; radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); transition: 0.3s; }
+        .status-badge { font-size: 1.2rem; padding: 10px 20px; }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar navbar-dark bg-primary mb-5 shadow">
+        <div class="container text-center">
+            <span class="navbar-brand mx-auto fw-bold fs-3">🏠 Smart Home Automation</span>
+        </div>
+    </nav>
+
+    <div class="container text-center" style="max-width: 600px;">
+        <div class="row g-4">
+            
+            <!-- Light Control Card -->
+            <div class="col-md-6">
+                <div class="card p-4 appliance-card text-center">
+                    <h2 class="mb-3">💡 Main Light</h2>
+                    <div id="light-status" class="badge bg-secondary mb-4 status-badge">OFF</div>
+                    <button class="btn btn-success btn-lg w-100 mb-2" onclick="toggleAppliance('light', 1)">Turn ON</button>
+                    <button class="btn btn-danger btn-lg w-100" onclick="toggleAppliance('light', 0)">Turn OFF</button>
+                </div>
+            </div>
+
+            <!-- Fan Control Card -->
+            <div class="col-md-6">
+                <div class="card p-4 appliance-card text-center">
+                    <h2 class="mb-3">🌀 Ceiling Fan</h2>
+                    <div id="fan-status" class="badge bg-secondary mb-4 status-badge">OFF</div>
+                    <button class="btn btn-success btn-lg w-100 mb-2" onclick="toggleAppliance('fan', 1)">Turn ON</button>
+                    <button class="btn btn-danger btn-lg w-100" onclick="toggleAppliance('fan', 0)">Turn OFF</button>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // 1. Python Server se live status lena aur screen update karna
+        function checkLiveStatus() {
+            fetch('/api/status')
+                .then(res => res.json())
+                .then(data => {
+                    updateUI('light', data.light);
+                    updateUI('fan', data.fan);
+                });
+        }
+
+        function updateUI(type, value) {
+            const element = document.getElementById(`${type}-status`);
+            if(value === 1) {
+                element.innerText = "ON";
+                element.className = "badge bg-success mb-4 status-badge";
+            } else {
+                element.innerText = "OFF";
+                element.className = "badge bg-secondary mb-4 status-badge";
+            }
+        }
+
+        // 2. Button dabane par Python ko naya status bhejna
+        function toggleAppliance(type, value) {
+            let bodyData = {};
+            bodyData[type] = value;
+
+            fetch('/api/status', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(bodyData)
+            })
+            .then(res => res.json())
+            .then(data => {
+                updateUI(type, value);
+            });
+        }
+
+        // Har 2 second baad automatically background mein status check karein
+        setInterval(checkLiveStatus, 2000);
+        checkLiveStatus();
+    </script>
+</body>
+</html>
